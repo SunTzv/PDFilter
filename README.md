@@ -4,7 +4,7 @@
 
 Open a PDF in your browser, invert it for dark mode or tune the look with live before/after preview, and export the result. Everything stays local.
 
-**[Open PDFilter](https://pdfilter.surge.sh/)**
+**[Open PDFilter](https://rishabhpandey.is-a.dev/PDFilter/)**
 
 ## What it does
 
@@ -23,7 +23,7 @@ Nothing is uploaded to any server. Rendering, filtering, and exporting all run l
 
 ## How to use it
 
-1. Open [PDFilter](https://pdfilter.surge.sh/).
+1. Open [PDFilter](https://rishabhpandey.is-a.dev/PDFilter/).
 2. Select a PDF.
 3. Pick a preset or tune the sliders.
 4. Export the filtered PDF.
