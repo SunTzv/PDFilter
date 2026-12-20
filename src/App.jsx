@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Sun, Moon, Upload, Download } from 'lucide-react';
 import PDFViewer from './components/PDFViewer';
 import Controls from './components/Controls';
+import GradientASCII from './components/GradientASCII';
 import './index.css';
 import { exportFilteredPDF } from './utils/pdfExport';
 
@@ -32,6 +33,8 @@ function App() {
   };
 
   const [filters, setFilters] = useState(defaultFilters);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState({ current: 0, total: 0 });
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -43,12 +46,19 @@ function App() {
   };
 
   const handleExport = async () => {
-    if (!pdfFile) return;
+    if (!pdfFile || isExporting) return;
+    setIsExporting(true);
+    setExportProgress({ current: 0, total: 0 });
     try {
-      await exportFilteredPDF(pdfFile, filters);
+      await exportFilteredPDF(pdfFile, filters, (current, total) => {
+        setExportProgress({ current, total });
+      });
     } catch (error) {
       console.error("Export failed:", error);
       alert("Export failed. See console for details.");
+    } finally {
+      setIsExporting(false);
+      setExportProgress({ current: 0, total: 0 });
     }
   };
 
@@ -57,8 +67,24 @@ function App() {
   };
 
   return (
-    <div className="app-container">
-      <main className="main-content" style={{ justifyContent: pdfFile ? 'flex-start' : 'center', alignItems: pdfFile ? 'stretch' : 'center', paddingTop: pdfFile ? '0' : '0' }}>
+    <div className="app-container" style={{ position: 'relative' }}>
+      <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', opacity: pdfFile ? 0.35 : 0.9 }}>
+        <GradientASCII
+          colors={['#1f1d28', '#3a3448', '#6b627f', '#2a2634']}
+          shape="horizon"
+          characters=" .·•●"
+          cellSize={15}
+          density={0.8}
+          glow={0.3}
+          depthOfField={0.4}
+          flicker={0.3}
+          scale={1.2}
+          speed={0.6}
+          gradientOpacity={0.8}
+          variation={6}
+        />
+      </div>
+      <main className="main-content" style={{ position: 'relative', zIndex: 1, justifyContent: pdfFile ? 'flex-start' : 'center', alignItems: pdfFile ? 'stretch' : 'center', paddingTop: pdfFile ? '0' : '0' }}>
         {pdfFile ? (
           <>
             <aside className="sidebar">
@@ -68,6 +94,8 @@ function App() {
                 onReset={handleReset} 
                 onExport={handleExport}
                 onUpload={() => document.getElementById('file-upload').click()}
+                isExporting={isExporting}
+                exportProgress={exportProgress}
               />
               {/* Hidden file input used by Controls and Welcome screen */}
               <input 
@@ -83,14 +111,14 @@ function App() {
             </section>
           </>
         ) : (
-          <div className="brutal-card" style={{ textAlign: 'center', maxWidth: '500px', padding: '48px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Upload size={64} style={{ opacity: 1, marginBottom: '24px', color: 'var(--highlight-color)' }} />
-            <h2 style={{ marginBottom: '16px', fontSize: '2rem', textTransform: 'uppercase', letterSpacing: '1px' }}>PDFilter</h2>
-            <p style={{ opacity: 0.9, marginBottom: '32px', lineHeight: '1.6', fontSize: '1.1rem' }}>
-              Command your documents! Upload a PDF to strategically apply color grades and deploy tactical filters in real-time. Every page will be conquered upon export.
+          <div className="brutal-card" style={{ textAlign: 'center', maxWidth: '460px', padding: '44px 36px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <span className="kicker" style={{ marginBottom: '12px' }}>// local pdf tool</span>
+            <h2 style={{ marginBottom: '12px', fontSize: '2rem', fontWeight: '700', letterSpacing: '-0.02em' }}>PDFilter</h2>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '28px', lineHeight: '1.6', fontSize: '1rem' }}>
+              Apply filters to a PDF without uploading it anywhere.
             </p>
-            <button className="brutal-btn primary" onClick={() => document.getElementById('file-upload-main').click()} style={{ fontSize: '1.2rem', padding: '16px 40px' }}>
-              Select a PDF
+            <button className="brutal-btn primary" onClick={() => document.getElementById('file-upload-main').click()} style={{ fontSize: '0.95rem', padding: '12px 28px' }}>
+              <Upload size={16} /> Select a PDF
             </button>
             <input 
               id="file-upload-main" 
@@ -103,18 +131,23 @@ function App() {
         )}
       </main>
       <footer style={{
-        padding: '24px 16px',
-        textAlign: 'center',
-        borderTop: 'var(--brutal-border-heavy)',
+        padding: '14px 24px',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '8px',
+        borderTop: '1px solid var(--border-color)',
         backgroundColor: 'var(--bg-color)',
-        color: 'var(--text-color)',
+        color: 'var(--text-muted)',
+        fontSize: '0.8rem',
         zIndex: 10
       }}>
-        <div style={{ fontWeight: '900', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '1rem', marginBottom: '8px' }}>
-          PDFilter &copy; {new Date().getFullYear()} • <a href="https://github.com/SunTzv" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none', borderBottom: '2px solid var(--primary-color)' }}>SunTzv</a>
+        <div>
+          PDFilter · <a href="https://github.com/SunTzv" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-color)', textDecoration: 'none' }}>SunTzv</a>
         </div>
-        <div style={{ fontSize: '0.85rem', color: 'var(--highlight-color)', opacity: 0.8, fontStyle: 'italic', letterSpacing: '0.5px' }}>
-          "The supreme art of war is to subdue the enemy without fighting."
+        <div className="kicker" style={{ fontSize: '0.75rem' }}>
+          // runs locally in your browser
         </div>
       </footer>
     </div>

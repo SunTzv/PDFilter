@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Download, RotateCcw, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, Palette, SunMoon, ZoomIn } from 'lucide-react';
+import RubberSegment from './RubberSegment';
+import { Upload, Download, RotateCcw, ChevronDown, ChevronRight, Loader2, X } from 'lucide-react';
 
 const useIsMobile = () => {
   const [isMobile, setIsMobile] = useState(false);
@@ -42,18 +43,18 @@ const PresetToggle = ({ label, active, onClick }) => (
 const ControlGroup = ({ title, children, defaultOpen = false }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   return (
-    <div className="brutal-panel" style={{ marginBottom: '24px' }}>
+    <div className="brutal-panel" style={{ marginBottom: '12px' }}>
       <h3 
         onClick={() => setIsOpen(!isOpen)}
         style={{ 
-          marginBottom: isOpen ? '16px' : '0', fontSize: '1.1rem', 
-          borderBottom: isOpen ? '2px solid var(--text-color)' : 'none', 
-          paddingBottom: isOpen ? '8px' : '0', cursor: 'pointer',
+          marginBottom: isOpen ? '14px' : '0', fontSize: '0.9rem', fontWeight: '600',
+          borderBottom: isOpen ? '1px solid var(--border-color)' : 'none', 
+          paddingBottom: isOpen ? '10px' : '0', cursor: 'pointer',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', userSelect: 'none'
         }}
       >
         {title}
-        {isOpen ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
+        {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
       </h3>
       {isOpen && children}
     </div>
@@ -107,30 +108,35 @@ const RenderDetail = ({ filters, handleChange }) => (
 
 
 // DESKTOP CONTROLS (Accordion Style)
-const DesktopControls = ({ filters, handleChange, togglePreset, onReset, onExport, onUpload }) => {
+const DesktopControls = ({ filters, handleChange, togglePreset, onReset, onExport, onUpload, isExporting, exportProgress }) => {
+  const exportLabel = isExporting
+    ? (exportProgress.total > 0 ? `Exporting ${exportProgress.current}/${exportProgress.total}...` : 'Exporting...')
+    : 'Export';
+
   return (
     <div style={{ paddingBottom: '24px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: '24px' }}>
-        <h2 style={{ fontSize: '1.8rem', fontWeight: '700', color: 'var(--primary-color)' }}>PDFilter</h2>
+      <div style={{ display: 'flex', alignItems: 'center', marginBottom: '20px' }}>
+        <h2 style={{ fontSize: '1.35rem', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-color)' }}>PDFilter</h2>
       </div>
 
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
-        <button className="brutal-btn" style={{ flex: 1 }} onClick={onUpload}>
-          <Upload size={16} /> New File
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+        <button className="brutal-btn" style={{ flex: 1 }} onClick={onUpload} disabled={isExporting}>
+          <Upload size={15} /> New File
         </button>
-        <button className="brutal-btn primary" style={{ flex: 1 }} onClick={onExport}>
-          <Download size={16} /> Export
-        </button>
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h3 style={{ fontSize: '1.2rem', margin: 0, textTransform: 'uppercase', letterSpacing: '1px' }}>Filters</h3>
-        <button className="brutal-btn" onClick={onReset} style={{ fontSize: '0.8rem', padding: '6px 12px' }}>
-          <RotateCcw size={14} /> Reset All
+        <button className="brutal-btn primary" style={{ flex: 1 }} onClick={onExport} disabled={isExporting}>
+          {isExporting ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={15} />}
+          {exportLabel}
         </button>
       </div>
 
-      <ControlGroup title="Presets">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        <span className="kicker">// filters</span>
+        <button className="brutal-btn" onClick={onReset} style={{ fontSize: '0.78rem', padding: '5px 10px' }}>
+          <RotateCcw size={13} /> Reset All
+        </button>
+      </div>
+
+      <ControlGroup title="Presets" defaultOpen={true}>
         <RenderPresets filters={filters} togglePreset={togglePreset} />
       </ControlGroup>
       <ControlGroup title="Basic Adjustments">
@@ -150,107 +156,122 @@ const DesktopControls = ({ filters, handleChange, togglePreset, onReset, onExpor
 };
 
 
-// MOBILE CONTROLS (Bottom Nav Style)
-const MobileControls = ({ filters, handleChange, togglePreset, onReset, onExport, onUpload }) => {
-  // Allow activeTab to be null (nothing open) to maximize PDF viewer space
+// MOBILE CONTROLS (Top Action Bar + Bottom RubberSegment)
+const MobileControls = ({ filters, handleChange, togglePreset, onReset, onExport, onUpload, isExporting, exportProgress }) => {
   const [activeTab, setActiveTab] = useState(null);
+  const exportLabel = isExporting
+    ? (exportProgress.total > 0 ? `${exportProgress.current}/${exportProgress.total}...` : '...')
+    : 'Export';
 
-  const tabs = [
-    { id: 'presets', icon: Sparkles, label: 'Presets' },
-    { id: 'basic', icon: SlidersHorizontal, label: 'Basic' },
-    { id: 'color', icon: Palette, label: 'Color' },
-    { id: 'light', icon: SunMoon, label: 'Light' },
-    { id: 'detail', icon: ZoomIn, label: 'Detail' },
+  const tabItems = [
+    { id: 'presets', label: 'Presets' },
+    { id: 'basic', label: 'Basic' },
+    { id: 'color', label: 'Color' },
+    { id: 'light', label: 'Light' },
+    { id: 'detail', label: 'Detail' },
   ];
 
-  const handleTabClick = (id) => {
-    setActiveTab(prev => prev === id ? null : id);
+  const handleSegmentChange = (label) => {
+    const found = tabItems.find((t) => t.label === label);
+    if (!found) return;
+    setActiveTab((prev) => (prev === found.id ? null : found.id));
   };
 
+  const activeLabel = activeTab ? tabItems.find((t) => t.id === activeTab)?.label : undefined;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', position: 'relative' }}>
-      {/* Top action row for mobile: more compact */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-        <div style={{ display: 'flex', gap: '8px', flex: 1 }}>
-          <button className="brutal-btn" style={{ flex: 1, padding: '8px', fontSize: '0.9rem' }} onClick={onUpload}>
-            <Upload size={14} /> New
+    <div className="mobile-controls">
+      {/* Slim fixed top bar combining brand + actions */}
+      <div className="mobile-action-bar">
+        <div className="mobile-brand">
+          <span>PDFilter</span>
+          <a href="https://github.com/SunTzv" target="_blank" rel="noopener noreferrer">SunTzv</a>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <button
+            className="brutal-btn"
+            style={{ width: '34px', height: '34px', padding: 0 }}
+            onClick={onUpload}
+            disabled={isExporting}
+            aria-label="New PDF"
+          >
+            <Upload size={15} />
           </button>
-          <button className="brutal-btn primary" style={{ flex: 1, padding: '8px', fontSize: '0.9rem' }} onClick={onExport}>
-            <Download size={14} /> Export
+          <button
+            className="brutal-btn"
+            style={{ width: '34px', height: '34px', padding: 0 }}
+            onClick={onReset}
+            aria-label="Reset filters"
+          >
+            <RotateCcw size={15} />
+          </button>
+          <button
+            className="brutal-btn primary"
+            style={{ height: '34px', padding: '0 14px', fontSize: '0.8rem' }}
+            onClick={onExport}
+            disabled={isExporting}
+          >
+            {isExporting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={14} />}
+            {exportLabel}
           </button>
         </div>
-        <button className="brutal-btn" onClick={onReset} style={{ fontSize: '0.8rem', padding: '8px 12px' }}>
-          <RotateCcw size={14} /> Reset
-        </button>
       </div>
 
       {/* ACTIVE TAB CONTENT OVERLAY */}
-      <div style={{ 
-        position: 'absolute', 
-        bottom: '80px', // Just above the bottom nav
-        left: '16px',
-        right: '16px',
-        zIndex: 100,
-        pointerEvents: activeTab ? 'auto' : 'none',
-        opacity: activeTab ? 1 : 0,
-        transition: 'opacity 0.2s ease-out',
-        transform: activeTab ? 'translateY(0)' : 'translateY(10px)'
-      }}>
-        {activeTab === 'presets' && (
-          <div className="brutal-panel" style={{ boxShadow: '8px 8px 0 var(--primary-color)' }}>
-            <h3 style={{ marginBottom: '16px', fontSize: '1.1rem', borderBottom: '2px solid var(--text-color)', paddingBottom: '8px' }}>Presets</h3>
-            <RenderPresets filters={filters} togglePreset={togglePreset} />
-          </div>
-        )}
-        {activeTab === 'basic' && (
-          <div className="brutal-panel" style={{ boxShadow: '8px 8px 0 var(--primary-color)' }}>
-            <h3 style={{ marginBottom: '16px', fontSize: '1.1rem', borderBottom: '2px solid var(--text-color)', paddingBottom: '8px' }}>Basic Adjustments</h3>
-            <RenderBasic filters={filters} handleChange={handleChange} />
-          </div>
-        )}
-        {activeTab === 'color' && (
-          <div className="brutal-panel" style={{ boxShadow: '8px 8px 0 var(--primary-color)' }}>
-            <h3 style={{ marginBottom: '16px', fontSize: '1.1rem', borderBottom: '2px solid var(--text-color)', paddingBottom: '8px' }}>Color & Tone</h3>
-            <RenderColor filters={filters} handleChange={handleChange} />
-          </div>
-        )}
-        {activeTab === 'light' && (
-          <div className="brutal-panel" style={{ boxShadow: '8px 8px 0 var(--primary-color)' }}>
-            <h3 style={{ marginBottom: '16px', fontSize: '1.1rem', borderBottom: '2px solid var(--text-color)', paddingBottom: '8px' }}>Highlights & Shadows</h3>
-            <RenderLight filters={filters} handleChange={handleChange} />
-          </div>
-        )}
-        {activeTab === 'detail' && (
-          <div className="brutal-panel" style={{ boxShadow: '8px 8px 0 var(--primary-color)' }}>
-            <h3 style={{ marginBottom: '16px', fontSize: '1.1rem', borderBottom: '2px solid var(--text-color)', paddingBottom: '8px' }}>Detail</h3>
-            <RenderDetail filters={filters} handleChange={handleChange} />
-          </div>
-        )}
-      </div>
-
-      {/* BOTTOM NAV BAR */}
-      <div className="bottom-nav-bar">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
+      {activeTab && (
+        <div className="mobile-overlay-panel brutal-panel">
+          <div className="mobile-panel-header">
+            <h3 className="mobile-panel-title">
+              {activeTab === 'presets' && 'Presets'}
+              {activeTab === 'basic' && 'Basic Adjustments'}
+              {activeTab === 'color' && 'Color & Tone'}
+              {activeTab === 'light' && 'Highlights & Shadows'}
+              {activeTab === 'detail' && 'Detail'}
+            </h3>
             <button
-              key={tab.id}
-              onClick={() => handleTabClick(tab.id)}
-              className={`nav-tab ${isActive ? 'active' : ''}`}
+              type="button"
+              className="mobile-panel-close"
+              onClick={() => setActiveTab(null)}
+              aria-label="Close panel"
             >
-              <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-              <span className="nav-label">{tab.label}</span>
+              <X size={16} />
             </button>
-          );
-        })}
+          </div>
+          {activeTab === 'presets' && <RenderPresets filters={filters} togglePreset={togglePreset} />}
+          {activeTab === 'basic' && <RenderBasic filters={filters} handleChange={handleChange} />}
+          {activeTab === 'color' && <RenderColor filters={filters} handleChange={handleChange} />}
+          {activeTab === 'light' && <RenderLight filters={filters} handleChange={handleChange} />}
+          {activeTab === 'detail' && <RenderDetail filters={filters} handleChange={handleChange} />}
+        </div>
+      )}
+
+      {/* RUBBER SEGMENT BOTTOM BAR */}
+      <div className="bottom-nav-bar">
+        <RubberSegment
+          items={tabItems.map((t) => t.label)}
+          value={activeLabel}
+          onChange={handleSegmentChange}
+          trackColor="#1c1c1e"
+          thumbColor="#fafafa"
+          textColor="#fafafa"
+          activeTextColor="#18181b"
+          size="md"
+          radius={13}
+          inset={4}
+          equalSlots
+          stretch={100}
+          squash={3}
+          speed={1}
+          glide={75}
+          draggable
+        />
       </div>
     </div>
   );
 };
 
 
-const Controls = ({ filters, setFilters, onReset, onExport, onUpload }) => {
+const Controls = ({ filters, setFilters, onReset, onExport, onUpload, isExporting = false, exportProgress = { current: 0, total: 0 } }) => {
   const isMobile = useIsMobile();
 
   const handleChange = (key, value) => {
@@ -266,7 +287,7 @@ const Controls = ({ filters, setFilters, onReset, onExport, onUpload }) => {
     });
   };
 
-  const props = { filters, handleChange, togglePreset, onReset, onExport, onUpload };
+  const props = { filters, handleChange, togglePreset, onReset, onExport, onUpload, isExporting, exportProgress };
 
   return isMobile ? <MobileControls {...props} /> : <DesktopControls {...props} />;
 };
