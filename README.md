@@ -1,33 +1,33 @@
 # PDFilter
 
-> [I](https://github.com/SunTzv) was facing light mode hatred syndrome.
-> style you pdfs now
+> Apply filters to a PDF without uploading it anywhere.
 
-Apply visual filters to any PDF, right in your browser. Invert it for dark mode, adjust colors, tweak the look, and export the result. Nothing is uploaded anywhere.
+Open a PDF in your browser, invert it for dark mode or tune the look with live before/after preview, and export the result. Everything stays local.
 
 **[Open PDFilter](https://pdfilter.surge.sh/)**
 
 ## What it does
 
-- **Presets:** one-click Invert (dark mode for PDFs), Grayscale, Sepia, Warm and Cool.
-- **Light:** brightness, contrast, exposure and opacity.
-- **Color:** saturation, hue, temperature and tint.
-- **Tone:** highlights, shadows, whites and blacks.
-- **Detail:** sharpness and blur.
-- **Live preview:** see every change on the page before you export.
-- **Export:** save the filtered document as a new PDF, with page proportions preserved.
+- **Presets:** Invert (dark mode for PDFs), Grayscale, Sepia, Warm, and Cool.
+- **Basic Adjustments:** brightness, contrast, exposure, and opacity.
+- **Color & Tone:** saturation, hue, temperature, and tint.
+- **Highlights & Shadows:** highlights, shadows, whites, and blacks.
+- **Detail:** sharpness (3×3 convolution) and blur.
+- **Before / After preview:** drag the split slider to compare the original and filtered page live.
+- **Export with progress:** saves every page into a new PDF with proportions preserved, showing page-by-page export progress.
+- **Mobile-friendly controls:** slim top action bar with a draggable segmented tab bar at the bottom.
 
 ## Private by design
 
-Everything runs locally in your browser. Your PDF is never sent to any server, stored, or shared.
+Nothing is uploaded to any server. Rendering, filtering, and exporting all run locally in your browser.
 
 ## How to use it
 
 1. Open [PDFilter](https://pdfilter.surge.sh/).
-2. Upload a PDF.
-3. Adjust the filters or pick a preset.
-4. Export the new PDF.
+2. Select a PDF.
+3. Pick a preset or tune the sliders.
+4. Export the filtered PDF.
 
 ## License
 
-MIT. See the [license](https://github.com/SunTzv/PDFilter/blob/main/LICENSE) file for details.
+MIT. See [LICENSE](https://github.com/SunTzv/PDFilter/blob/main/LICENSE).
