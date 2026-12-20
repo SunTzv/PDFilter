@@ -29,6 +29,11 @@ const SVGFilters = ({ filters }) => {
   const intercept = shadows * 0.2 + blacks * 0.5;
   const slope = 1 - (highlights * 0.2) + (whites * 0.5);
 
+  const sharpenAmount = (filters.sharpness || 0) / 100;
+  const s = sharpenAmount * 1.2;
+  const sharpenCenter = 1 + 4 * s;
+  const sharpenSide = -s;
+
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }}>
       <filter id="custom-color-filter">
@@ -46,6 +51,17 @@ const SVGFilters = ({ filters }) => {
           <feFuncG type="linear" slope={slope} intercept={intercept} />
           <feFuncB type="linear" slope={slope} intercept={intercept} />
         </feComponentTransfer>
+        {sharpenAmount > 0 && (
+          <feConvolveMatrix
+            order="3"
+            preserveAlpha="true"
+            kernelMatrix={`
+              0 ${sharpenSide} 0
+              ${sharpenSide} ${sharpenCenter} ${sharpenSide}
+              0 ${sharpenSide} 0
+            `}
+          />
+        )}
       </filter>
     </svg>
   );
@@ -218,9 +234,10 @@ const PDFViewer = ({ file, filters }) => {
           height: '100%', 
           display: 'flex', 
           justifyContent: 'center',
-          border: 'var(--brutal-border-heavy)',
-          boxShadow: 'var(--brutal-shadow)',
-          backgroundColor: 'var(--bg-color)',
+          border: '1px solid var(--border-color)',
+          borderRadius: '10px',
+          boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
+          backgroundColor: 'var(--surface-color)',
           overflow: 'hidden'
         }}>
           {/* BEFORE LAYER (Original) */}
@@ -279,18 +296,18 @@ const PDFViewer = ({ file, filters }) => {
             }}
           />
 
-          <div style={{ position: 'absolute', bottom: '16px', left: '16px', zIndex: 10, pointerEvents: 'none' }}>
-            <span className="brutal-btn" style={{ padding: '4px 12px', fontSize: '0.9rem', boxShadow: '4px 4px 0 #000' }}>Before</span>
+          <div style={{ position: 'absolute', bottom: '14px', left: '14px', zIndex: 10, pointerEvents: 'none' }}>
+            <span className="compare-badge">Before</span>
           </div>
-          <div style={{ position: 'absolute', bottom: '16px', right: '16px', zIndex: 10, pointerEvents: 'none' }}>
-            <span className="brutal-btn" style={{ padding: '4px 12px', fontSize: '0.9rem', boxShadow: '4px 4px 0 #000' }}>After</span>
+          <div style={{ position: 'absolute', bottom: '14px', right: '14px', zIndex: 10, pointerEvents: 'none' }}>
+            <span className="compare-badge">After</span>
           </div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
-          <div className="brutal-card" style={{ display: 'flex', alignItems: 'center', gap: '16px', border: 'var(--brutal-border-heavy)', boxShadow: '8px 8px 0 var(--primary-color)' }}>
-            <Loader2 size={32} style={{ color: 'var(--highlight-color)', animation: 'spin 1s linear infinite' }} />
-            <h3 style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--text-color)' }}>Analyzing Document...</h3>
+          <div className="brutal-card" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '18px 24px' }}>
+            <Loader2 size={20} style={{ color: 'var(--primary-color)', animation: 'spin 1s linear infinite' }} />
+            <span style={{ fontSize: '0.95rem', color: 'var(--text-color)' }}>Loading page...</span>
           </div>
         </div>
       )}

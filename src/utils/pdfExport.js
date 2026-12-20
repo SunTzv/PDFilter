@@ -1,8 +1,48 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import { jsPDF } from 'jspdf';
 
+// 3x3 sharpening convolution kernel
+const applySharpen = (ctx, width, height, amount) => {
+  if (amount <= 0) return;
+  const strength = (amount / 100) * 1.2;
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const src = imageData.data;
+  const out = new Uint8ClampedArray(src.length);
+
+  const center = 1 + 4 * strength;
+  const side = -strength;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      if (y === 0 || y === height - 1 || x === 0 || x === width - 1) {
+        out[idx] = src[idx];
+        out[idx + 1] = src[idx + 1];
+        out[idx + 2] = src[idx + 2];
+        out[idx + 3] = src[idx + 3];
+        continue;
+      }
+
+      const up = idx - width * 4;
+      const down = idx + width * 4;
+      const left = idx - 4;
+      const right = idx + 4;
+
+      for (let c = 0; c < 3; c++) {
+        out[idx + c] =
+          src[idx + c] * center +
+          (src[up + c] + src[down + c] + src[left + c] + src[right + c]) * side;
+      }
+      out[idx + 3] = src[idx + 3];
+    }
+  }
+
+  imageData.data.set(out);
+  ctx.putImageData(imageData, 0, 0);
+};
+
 // Export logic for the PDF
-export const exportFilteredPDF = async (file, filters) => {
+export const exportFilteredPDF = async (file, filters, onProgress) => {
   const fileReader = new FileReader();
   
   return new Promise((resolve, reject) => {
@@ -17,6 +57,7 @@ export const exportFilteredPDF = async (file, filters) => {
         let doc = null;
 
         for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+          if (onProgress) onProgress(pageNum, totalPages);
           const page = await pdf.getPage(pageNum);
           
           // Optimize resolution: Cap the max dimension to 3000px for export
@@ -70,9 +111,11 @@ export const exportFilteredPDF = async (file, filters) => {
           
           filterCtx.filter = cssFilter;
           filterCtx.drawImage(canvas, 0, 0);
-          
-          // If advanced filters are needed, manual pixel manipulation would be done here
-          // For now, we apply the basic filters to the image data
+
+          if (filters.sharpness > 0) {
+            filterCtx.filter = 'none';
+            applySharpen(filterCtx, filterCanvas.width, filterCanvas.height, filters.sharpness);
+          }
           
           const imgData = filterCanvas.toDataURL('image/jpeg', 0.95);
           
